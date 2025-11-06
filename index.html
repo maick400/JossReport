@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Formulario de Datos</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f2f4f7;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+      }
+
+      .form-container {
+        background: white;
+        padding: 25px 35px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        max-width: 420px;
+      }
+
+      h2 {
+        text-align: center;
+        color: #333;
+        margin-bottom: 20px;
+      }
+
+      label {
+        display: block;
+        margin-top: 12px;
+        font-weight: bold;
+        color: #333;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        padding: 10px;
+        margin-top: 5px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-size: 15px;
+        box-sizing: border-box;
+        transition: border-color 0.2s;
+      }
+
+      input:focus,
+      textarea:focus {
+        border-color: #0078ff;
+        outline: none;
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 100px;
+      }
+
+      button {
+        margin-top: 20px;
+        width: 100%;
+        background-color: #0078ff;
+        color: white;
+        border: none;
+        padding: 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: background-color 0.2s;
+      }
+
+      button:hover {
+        background-color: #005fcc;
+      }
+
+      .mensaje {
+        margin-top: 15px;
+        text-align: center;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="form-container">
+      <h2>Formulario de Datos</h2>
+      <form id="datosForm">
+        <label for="nombre">Nombres:</label>
+        <input type="text" id="nombre" name="nombre" placeholder="DIAZ PEREZ MARIA TERESA" required />
+
+        <label for="cuenta">Cuenta:</label>
+        <input type="text" id="cuenta" name="cuenta" required placeholder='21000012101' />
+
+        <label for="ci_ruc">CI/RUC:</label>
+        <input type="text" id="ci_ruc" name="ci_ruc" required  placeholder ='1732129321'/>
+
+        <label for="ciclo">Ciclo:</label>
+        <input type="text" id="ciclo" name="ciclo" required placeholder = 'CICLO 1' value='CICLO 1' />
+
+        <label for="pagina">Páginas:</label>
+        <input type="number" id="pagina" name="pagina" min="1" required placeholder='2'/>
+
+        <label for="datos" placeholder='solo datos numericos copiados y pegados del excel'>Datos:</label>
+        <textarea
+          id="datos"
+          name="datos"
+          placeholder="Ingrese solo datos numericos copiados directamente del excel."
+          required
+        ></textarea>
+
+        <button type="submit">Enviar</button>
+        <p class="mensaje" id="mensaje"></p>
+      </form>
+    </div>
+
+    <script>
+      document
+        .getElementById("datosForm")
+        .addEventListener("submit", async function (event) {
+          event.preventDefault();
+
+          const mensaje = document.getElementById("mensaje");
+          mensaje.textContent = "Enviando datos...";
+
+          const data = {
+            cuenta: document.getElementById("cuenta").value.trim(),
+            nombre: document.getElementById("nombre").value.trim(),
+            ci_ruc: document.getElementById("ci_ruc").value.trim(),
+            ciclo: document.getElementById("ciclo").value.trim(),
+            pagina: parseInt(document.getElementById("pagina").value),
+            datos: document.getElementById("datos").value.trim(),
+          };
+
+          try {
+            const response = await fetch("http://localhost:8000/core/doc", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(data),
+            });
+
+            if (response.ok) {
+              // 👇 Aquí cambia .json() por .blob()
+              const blob = await response.blob();
+
+              // ⚙️ Crear URL temporal para el PDF
+              const url = window.URL.createObjectURL(blob);
+
+              // 📄 Forzar descarga del PDF
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `${data.nombre}_estado.pdf`; // Nombre del archivo
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              window.URL.revokeObjectURL(url);
+
+              mensaje.style.color = "green";
+              mensaje.textContent = "✅ PDF generado correctamente.";
+            } else {
+              mensaje.style.color = "red";
+              mensaje.textContent = "❌ Error al generar el PDF.";
+              console.error("Error HTTP:", response.status);
+            }
+          } catch (error) {
+            mensaje.style.color = "red";
+            mensaje.textContent = "⚠️ No se pudo conectar al servidor.";
+            console.error("Error de red:", error);
+          }
+        });
+    </script>
+  </body>
+</html>
